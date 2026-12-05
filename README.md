@@ -3,7 +3,6 @@
 پنهان کردن **متن یا هر فایل دلخواه** داخل یک تصویر با روش **LSB** (کم‌ارزش‌ترین بیت)، همراه با رمزگذاری اختیاری.
 پروژه یک رابط گرافیکی و یک ابزار خط فرمان دارد و روی **ویندوز** و **لینوکس** اجرا می‌شود.
 
-> نسخه‌ی اندروید در این README پوشش داده نشده است.
 
 ---
 
@@ -43,7 +42,11 @@ PBKDF2-SHA256 (۲۰۰ هزار تکرار) از رمز ساخته می‌شون�
 
     stego_project/
     ├── stego.py            # هسته: پنهان‌سازی، استخراج، رمزنگاری + خط فرمان
-    ├── gui.py              # رابط گرافیکی (Tkinter)
+    ├── gui.py              # رابط گرافیکی (Tkinter) با تم لوگو
+    ├── assets/             # لوگو (logo.png, logo.ico, logo.svg)
+    ├── main.py             # رابط اندروید (Kivy) برای ساخت APK
+    ├── buildozer.spec      # تنظیمات ساخت APK
+    ├── packaging/build_deb.sh   # ساخت بسته‌ی .deb
     ├── test_stego.py       # تست‌های خودکار
     ├── requirements.txt    # وابستگی‌ها (Pillow)
     └── .github/workflows/build.yml   # ساخت خودکار فایل اجرایی (اختیاری)
@@ -186,7 +189,7 @@ python stego.py extract secret.png -o notes.pdf
 ```powershell
 venv\Scripts\activate
 pip install pyinstaller
-pyinstaller --onefile --windowed --name stego-gui gui.py
+pyinstaller --onefile --windowed --name stego-gui --icon assets\logo.ico --add-data "assets;assets" gui.py
 ```
 خروجی: `dist\stego-gui.exe`
 
@@ -194,7 +197,7 @@ pyinstaller --onefile --windowed --name stego-gui gui.py
 ```bash
 source venv/bin/activate
 pip install pyinstaller
-pyinstaller --onefile --windowed --name stego-gui gui.py
+pyinstaller --onefile --windowed --name stego-gui --add-data "assets:assets" gui.py
 chmod +x dist/stego-gui
 ./dist/stego-gui
 ```
@@ -211,6 +214,36 @@ pyinstaller --onefile --name stego-cli stego.py
 خروجی‌ها را از تب **Actions** و بخش **Artifacts** دانلود کنید.
 
 > اگر در `build.yml` بخش `android` وجود دارد و نسخه‌ی اندروید را نمی‌خواهید، آن job را پاک کنید.
+
+### خروجی‌های .deb و .apk در GitHub
+
+با **Publish** کردن یک Release، workflow چهار فایل می‌سازد و به همان Release اضافه می‌کند:
+
+| فایل | توضیح |
+|---|---|
+| `Steganography.exe` | ویندوز |
+| `Steganography` | فایل اجرایی لینوکس (PyInstaller) |
+| `steganography_<نسخه>_all.deb` | بسته‌ی Ubuntu / Zorin / Debian |
+| `Steganography.apk` | اندروید (نسخه‌ی debug، امضای آزمایشی) |
+
+نام برچسب (tag) باید مثل `v1.0.0` باشد تا نسخه‌ی `.deb` درست ثبت شود. بدون Release هم می‌توانید از تب
+**Actions ← Build and Release ← Run workflow** اجرا کنید و خروجی‌ها را از بخش Artifacts بردارید.
+
+**نصب `.deb`:**
+```bash
+sudo apt install ./steganography_1.0.0_all.deb
+steganography          # رابط گرافیکی (یا از منوی برنامه‌ها)
+steganography-cli --help   # خط فرمان
+```
+وابستگی‌ها (`python3-tk`، `python3-pil`) خودکار نصب می‌شوند.
+
+**نصب `.apk`:** فایل را روی گوشی بریزید و نصب از «منبع ناشناس» را برای مدیر فایل فعال کنید.
+خروجی تصویر در `Pictures/Steganography` و فایل استخراج‌شده در `Download/Steganography` ذخیره می‌شود.
+رابط اندروید جدا از رابط دسکتاپ است (Kivy)، چون Tkinter روی اندروید اجرا نمی‌شود؛ هسته‌ی `stego.py` همان است.
+فونت پیش‌فرض Kivy حروف فارسی ندارد، پس پیام فارسی ذخیره و استخراج می‌شود ولی در رابط اندروید درست نمایش داده نمی‌شود.
+پنهان‌سازی در تصویرهای چندمگاپیکسلی روی گوشی ممکن است چند دقیقه طول بکشد.
+
+برای ساخت محلی: `bash packaging/build_deb.sh 1.0.0` و `buildozer android debug`.
 
 ---
 
