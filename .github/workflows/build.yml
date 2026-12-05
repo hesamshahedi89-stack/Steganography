@@ -1,15 +1,140 @@
-      # buildozer به‌اشتباه build-tools پیش‌انتشار (38.0.0rc1) را انتخاب می‌کند و
-      # aidl پیدا نمی‌شود. اول SDK را آماده می‌کنیم و نسخه‌ی پایدار را دستی نصب می‌کنیم.
+name: Build and Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:        # اجرای دستی از تب Actions (فقط Artifacts می‌سازد)
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------- ویندوز / لینوکس
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            sep: ";"
+            icon: --icon=assets/logo.ico
+          - os: ubuntu-latest
+            sep: ":"
+            icon: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build executable
+        shell: bash
+        run: |
+          pyinstaller --onefile --windowed --name Steganography \
+            --add-data "assets${{ matrix.sep }}assets" ${{ matrix.icon }} gui.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            dist/Steganography.exe
+            dist/Steganography
+
+      - name: Upload to Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Steganography.exe
+            dist/Steganography
+
+  # ------------------------------------------------------------------- .deb
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pillow (برای ساخت آیکون)
+        run: sudo apt-get update && sudo apt-get install -y python3-pil
+
+      - name: Build .deb
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          case "$VERSION" in v[0-9]*) ;; *) VERSION="0.0.0+${GITHUB_SHA::7}" ;; esac
+          bash packaging/build_deb.sh "$VERSION"
+
+      - name: Test install
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          steganography-cli capacity assets/logo.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+
+      - name: Upload to Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.deb
+
+  # ------------------------------------------------------------------- .apk
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+
+      - name: Install buildozer
+        run: pip install --upgrade pip buildozer "cython<3"
+
+      - name: Cache buildozer
+        uses: actions/cache@v4
+        with:
+          path: |
+            .buildozer
+            ~/.buildozer
+          key: buildozer-${{ hashFiles('buildozer.spec') }}
+
+                # آماده‌سازی Android SDK و نصب نسخه پایدار Build Tools
       - name: Prepare Android SDK
         run: |
           buildozer -v android debug || true
+
           SDK="$HOME/.buildozer/android/platform/android-sdk"
           MGR="$(find "$SDK" -name sdkmanager -type f | head -n 1)"
-          echo "sdkmanager: $MGR"
-          yes | "$MGR" --sdk_root="$SDK" --licenses > /dev/null || true
-          "$MGR" --sdk_root="$SDK" "build-tools;34.0.0" "platforms;android-34"
-          ls "$SDK/build-tools"
 
+          echo "sdkmanager: $MGR"
+
+          yes | "$MGR" --sdk_root="$SDK" --licenses > /dev/null || true
+
+          "$MGR" --sdk_root="$SDK" "build-tools;34.0.0" "platforms;android-34"
+
+          ls "$SDK/build-tools"
+          
       - name: Build debug APK
         run: buildozer -v android debug
 
