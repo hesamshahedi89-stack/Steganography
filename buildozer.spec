@@ -7,7 +7,7 @@ source.include_exts = py,png
 source.include_patterns = assets/logo.png
 source.exclude_dirs = .github,packaging,dist,venv,bin,.buildozer,__pycache__
 source.exclude_patterns = gui.py,test_stego.py
-version = 1.0.0
+version = 1.1.0
 requirements = python3,kivy==2.3.0,pillow,plyer,pyjnius,android
 orientation = portrait
 fullscreen = 0
