@@ -119,6 +119,21 @@ jobs:
             ~/.buildozer
           key: buildozer-${{ hashFiles('buildozer.spec') }}
 
+<<<<<<< HEAD
+=======
+      # buildozer به‌اشتباه build-tools پیش‌انتشار (38.0.0rc1) را انتخاب می‌کند و
+      # aidl پیدا نمی‌شود. اول SDK را آماده می‌کنیم و نسخه‌ی پایدار را دستی نصب می‌کنیم.
+      - name: Prepare Android SDK
+        run: |
+          buildozer -v android debug || true
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          MGR="$(find "$SDK" -name sdkmanager -type f | head -n 1)"
+          echo "sdkmanager: $MGR"
+          yes | "$MGR" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$MGR" --sdk_root="$SDK" "build-tools;34.0.0" "platforms;android-34"
+          ls "$SDK/build-tools"
+
+>>>>>>> 04d363a (add apk2)
       - name: Build debug APK
         run: buildozer -v android debug
 
