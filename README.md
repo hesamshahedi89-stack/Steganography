@@ -43,7 +43,8 @@ PBKDF2-SHA256 (۲۰۰ هزار تکرار) از رمز ساخته می‌شون�
 
     stego_project/
     ├── stego.py            # هسته: پنهان‌سازی، استخراج، رمزنگاری + خط فرمان
-    ├── gui.py              # رابط گرافیکی (Tkinter)
+    ├── gui.py              # رابط گرافیکی (Tkinter) با تم لوگو
+    ├── assets/             # لوگو (logo.png, logo.ico, logo.svg)
     ├── test_stego.py       # تست‌های خودکار
     ├── requirements.txt    # وابستگی‌ها (Pillow)
     └── .github/workflows/build.yml   # ساخت خودکار فایل اجرایی (اختیاری)
@@ -186,7 +187,7 @@ python stego.py extract secret.png -o notes.pdf
 ```powershell
 venv\Scripts\activate
 pip install pyinstaller
-pyinstaller --onefile --windowed --name stego-gui gui.py
+pyinstaller --onefile --windowed --name stego-gui --icon assets\logo.ico --add-data "assets;assets" gui.py
 ```
 خروجی: `dist\stego-gui.exe`
 
@@ -194,7 +195,7 @@ pyinstaller --onefile --windowed --name stego-gui gui.py
 ```bash
 source venv/bin/activate
 pip install pyinstaller
-pyinstaller --onefile --windowed --name stego-gui gui.py
+pyinstaller --onefile --windowed --name stego-gui --add-data "assets:assets" gui.py
 chmod +x dist/stego-gui
 ./dist/stego-gui
 ```
